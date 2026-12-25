@@ -6,7 +6,7 @@ import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
 import androidx.media3.common.Player
 import androidx.media3.exoplayer.ExoPlayer
-import androidx.media3.session.DefaultMediaNotification
+import androidx.media3.session.DefaultMediaNotificationProvider
 import androidx.media3.session.MediaSession
 import androidx.media3.session.MediaSessionService
 import com.fedoramusic.app.MainActivity
@@ -50,7 +50,7 @@ class PlaybackService : MediaSessionService() {
             .build()
 
         setMediaNotificationProvider(
-            DefaultMediaNotification.Provider.Builder(this)
+            DefaultMediaNotificationProvider.Builder(this)
                 .setChannelId(CHANNEL_ID)
                 .setChannelName(R.string.app_name)
                 .build(),
