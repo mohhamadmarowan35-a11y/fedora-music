@@ -1,0 +1,86 @@
+name: Build and release Fedora Music APK
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "9.9.2"
+
+      - name: Install Android SDK 37
+        run: |
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37" "build-tools;37.0.0"
+
+      - name: Prepare signing keystore
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          if [ -n "$KEYSTORE_BASE64" ]; then
+            echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.keystore"
+            {
+              echo "KEYSTORE_PATH=$RUNNER_TEMP/release.keystore"
+              echo "KEYSTORE_PASSWORD=$KEYSTORE_PASSWORD"
+              echo "KEY_ALIAS=${KEY_ALIAS:-fedora}"
+              echo "KEY_PASSWORD=${KEY_PASSWORD:-$KEYSTORE_PASSWORD}"
+              echo "SIGNING_MODE=repository secrets"
+            } >> "$GITHUB_ENV"
+          else
+            PASS="$(openssl rand -hex 16)"
+            keytool -genkeypair -v -keystore "$RUNNER_TEMP/release.keystore" \
+              -alias fedora -keyalg RSA -keysize 2048 -validity 10000 \
+              -storepass "$PASS" -keypass "$PASS" \
+              -dname "CN=Fedora Music, O=Fedora Music, C=BD"
+            {
+              echo "KEYSTORE_PATH=$RUNNER_TEMP/release.keystore"
+              echo "KEYSTORE_PASSWORD=$PASS"
+              echo "KEY_ALIAS=fedora"
+              echo "KEY_PASSWORD=$PASS"
+              echo "SIGNING_MODE=ephemeral CI key (add signing secrets for stable updates)"
+            } >> "$GITHUB_ENV"
+          fi
+
+      - name: Run unit tests and build signed release APK
+        run: gradle :app:testDebugUnitTest :app:assembleRelease --stacktrace
+
+      - name: Verify APK signature and identity
+        run: |
+          APK="$(find app/build/outputs/apk/release -name '*.apk' | head -1)"
+          echo "APK=$APK" >> "$GITHUB_ENV"
+          "$ANDROID_HOME/build-tools/37.0.0/apksigner" verify --verbose "$APK"
+          "$ANDROID_HOME/build-tools/37.0.0/aapt" dump badging "$APK" | head -5
+          cp "$APK" Fedora-Music-v1.0.0.apk
+          sha256sum Fedora-Music-v1.0.0.apk
+
+      - name: Publish GitHub Release with signed APK
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          NOTES="Fedora Music v1.0.0 - music-only Android app (com.fedoramusic.app, Android 8+, target Android 17/API 37). Local music + authorized downloads only; no video, no YouTube extraction. Signed APK attached (signing: $SIGNING_MODE). GPL-3.0, based on the Flow music system design."
+          if gh release view v1.0.0 > /dev/null 2>&1; then
+            gh release upload v1.0.0 Fedora-Music-v1.0.0.apk --clobber
+          else
+            gh release create v1.0.0 Fedora-Music-v1.0.0.apk --title "Fedora Music v1.0.0" --notes "$NOTES"
+          fi
