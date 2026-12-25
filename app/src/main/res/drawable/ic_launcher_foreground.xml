@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Original Fedora Music mark: an amber quaver over teal sound bars.
+     Not the Fedora Linux logo; no Red Hat affiliation is implied. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- sound bars -->
+    <path
+        android:fillColor="#2DD4BF"
+        android:pathData="M22,58 h6 v18 h-6 z" />
+    <path
+        android:fillColor="#2DD4BF"
+        android:pathData="M33,48 h6 v28 h-6 z" />
+    <path
+        android:fillColor="#2DD4BF"
+        android:pathData="M80,52 h6 v24 h-6 z" />
+    <!-- quaver stem and flag -->
+    <path
+        android:fillColor="#F5B544"
+        android:pathData="M62,24 v44 h-6 v-44 z" />
+    <path
+        android:fillColor="#F5B544"
+        android:pathData="M56,24 c10,-2 18,3 20,12 c-6,-6 -12,-8 -20,-7 z" />
+    <!-- note head -->
+    <path
+        android:fillColor="#F5B544"
+        android:pathData="M48,66 m-11,0 a11,8.5 0 1,0 22,0 a11,8.5 0 1,0 -22,0" />
+</vector>
