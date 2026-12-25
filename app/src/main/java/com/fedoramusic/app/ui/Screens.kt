@@ -268,6 +268,7 @@ fun SearchScreen(
     var filter by remember { mutableStateOf("All") }
     val results by vm.searchResults.collectAsStateWithLifecycle()
     val settings by vm.settings.collectAsStateWithLifecycle()
+    val playlists by vm.playlists.collectAsStateWithLifecycle()
 
     LaunchedEffect(query) {
         kotlinx.coroutines.delay(250)
@@ -395,7 +396,6 @@ fun SearchScreen(
             }
         }
         if (filter == "All" || filter == "Playlists") {
-            val playlists by vm.playlists.collectAsStateWithLifecycle()
             val matching = playlists.filter { it.name.contains(query, ignoreCase = true) }
             if (query.isNotBlank() && matching.isNotEmpty()) {
                 item { SectionTitle("Playlists") }
